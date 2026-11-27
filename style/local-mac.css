@@ -1,0 +1,12 @@
+body { background: #202020 !important; }
+#app { border: 1px solid #777 !important; border-radius: 0 !important;
+  box-shadow: none !important; background: #b3b3b3 !important; }
+#lcd { image-rendering: pixelated !important; border-radius: 0 !important; }
+.direction-pad, .action-pad, #zone { filter: grayscale(1); }
+.repeat-btn-container, .help-btn-container, .portrait-edit-btn { display: none !important; }
+#local-key-hint { position: fixed; bottom: 25px; left: 50%; transform: translateX(-50%);
+  color: #ccc; font: 14px/1.6 system-ui, sans-serif; text-align: center;
+  width: min(600px, calc(100% - 250px)); pointer-events: none; }
+@media (max-width: 700px) {
+  #local-key-hint { top: 12px; bottom: auto; width: calc(100% - 24px); font-size: 12px; }
+}

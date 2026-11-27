@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><title>导出v2网页版存档</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>body{background:#202020;color:#ddd;font:17px/1.8 system-ui;max-width:620px;margin:70px auto;padding:24px}button,a{font:inherit}button{padding:10px 20px;cursor:pointer}a{color:#ddd}small{color:#aaa}</style>
+<h1>导出v2网页版存档</h1>
+<p>请使用平时玩v2的同一个浏览器打开本页。这里仅读取存档和宝箱记录，不会修改或删除它们。</p>
+<p id="status">正在检查…</p><button id="export" disabled>下载存档备份</button>
+<p>下载后，在Mac应用的菜单中选择「存档 → 导入存档…」，选中这个JSON文件。</p>
+<p><a href="/">返回v2游戏</a></p><small>原版18742的存档不在此页面的读取范围内。</small>
+<script>
+const entries={};
+for(let i=0;i<localStorage.length;i++){
+  const key=localStorage.key(i);
+  if(key.startsWith('sav/')||key==='box_mapping_FMJ')entries[key]=localStorage.getItem(key);
+}
+const slots=Object.keys(entries).filter(key=>key.startsWith('sav/fmjsave'));
+document.getElementById('status').textContent=slots.length ? `找到 ${slots.length} 个v2存档位，备份会包含游戏设置与宝箱记录。` : '这个浏览器没有v2游戏存档。请先在游戏内保存，或从原来游玩的浏览器打开本页。';
+document.getElementById('export').disabled=!slots.length;
+document.getElementById('export').onclick=()=>{
+  const blob=new Blob([JSON.stringify({schema:1,entries},null,2)],{type:'application/json'});
+  const url=URL.createObjectURL(blob),a=document.createElement('a');
+  a.href=url;a.download='伏魔记v2-网页版存档.json';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),2000);
+};
+</script></html>
