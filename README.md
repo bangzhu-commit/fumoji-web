@@ -28,7 +28,37 @@ py -3 -m http.server 8000 --bind 127.0.0.1
 
 ## 引擎从哪里来
 
-本版取自上游提交 `60c41ea2d9932b295833ece7004394497610596a`。[上游 H5 目录](https://github.com/erduoniba/baye-fmj-app/tree/60c41ea2d9932b295833ece7004394497610596a/Fmj/fmj_offline) 可用来比较本版的网页改动。[Kotlin 引擎工程](https://github.com/erduoniba/baye-fmj-app/tree/60c41ea2d9932b295833ece7004394497610596a/Fmj/fmj_kt) 含源码、Gradle 配置和 Windows 的 gradlew.bat。涉及存档格式时可从 [SaveLoadGame.kt](https://github.com/erduoniba/baye-fmj-app/blob/60c41ea2d9932b295833ece7004394497610596a/Fmj/fmj_kt/src/fmj/scene/SaveLoadGame.kt) 入手。本次核对了这些文件的路径。若要重编引擎，还需验证构建产物与当前 v2 运行文件的对应关系。
+本版取自上游提交 `60c41ea2d9932b295833ece7004394497610596a`。[上游 H5 目录](https://github.com/erduoniba/baye-fmj-app/tree/60c41ea2d9932b295833ece7004394497610596a/Fmj/fmj_offline) 可用来比较本版的网页改动。[Kotlin 引擎工程](https://github.com/erduoniba/baye-fmj-app/tree/60c41ea2d9932b295833ece7004394497610596a/Fmj/fmj_kt) 含源码、Gradle 配置和 Windows 的 gradlew.bat。涉及存档格式时可从 [SaveLoadGame.kt](https://github.com/erduoniba/baye-fmj-app/blob/60c41ea2d9932b295833ece7004394497610596a/Fmj/fmj_kt/src/fmj/scene/SaveLoadGame.kt) 入手。
+
+## 重编并替换 Kotlin 引擎
+
+在网页版的本地副本操作。下面的命令从两个仓库的共同父目录运行。环境为 Git、Python 3、可运行 `java -version` 的 Java 17，以及 [JetBrains Kotlin 1.6.21 命令行编译器](https://github.com/JetBrains/kotlin/releases/tag/v1.6.21)。下载 `kotlin-compiler-1.6.21.zip`，解压后应有 `kotlinc/bin/kotlinc-js` 或 Windows 的 `kotlinc-js.bat`。
+
+```sh
+git clone https://github.com/bangzhu-commit/fumoji-web.git game
+git clone --filter=blob:none --no-checkout https://github.com/erduoniba/baye-fmj-app.git upstream
+git -C upstream sparse-checkout set Fmj/fmj_kt
+git -C upstream checkout --detach 60c41ea2d9932b295833ece7004394497610596a
+```
+
+修改 `upstream/Fmj/fmj_kt/src` 下的 Kotlin 文件。首次验证可以打开 `src/fmj/views/ScreenMenu.kt`，在 `ScreenMenu.draw` 的 `mImgMenu.draw(canvas, 1, mLeft, mTop)` 之后加一行，让新引擎在主菜单左上角留下肉眼可见的标记。
+
+```kotlin
+fmj.graphics.TextRender.drawText(canvas, "KOTLIN-V2-OK", 8, 8)
+```
+
+假设解压得到的 `kotlinc` 和两个仓库并列，运行以下命令。Windows 将两行开头的 `python3` 换成 `py -3`。如目录不同，第二个参数填实际的 `kotlinc` 路径，可用引号包住有空格的路径。
+
+```sh
+python3 game/tools/build_engine.py upstream/Fmj/fmj_kt/src kotlinc game/js/fmj.core.v2.js
+python3 -m http.server 8000 --bind 127.0.0.1 --directory game
+```
+
+打开 [本地游戏](http://127.0.0.1:8000/)，等片头结束，检查菜单左上角的标记。要比较存档兼容性，请先用原版在这个网址的空槽保存，保留相同的浏览器、主机名和端口，替换后刷新并选「再续前缘」。若要撤销本次试编并恢复仓库版本，运行 `git -C game restore -- js/fmj.core.v2.js`。发布实际修复前，把测试标记从 Kotlin 源码中删去并再次编译。
+
+[构建脚本](tools/build_engine.py) 使用 Kotlin/JS 1.6.21 的 legacy 后端，以 `-J-Xmx2g -module-kind plain -main call` 编译。中间文件名 `fmj.core.js` 决定页面需要的导出名 `window["fmj.core"]`。脚本从编译器自带的 `lib/kotlin-stdlib-js.jar` 取出配套运行库，与模块封装为单个 `js/fmj.core.v2.js`，成功后才替换目标文件。直接把裸编译产物改名覆盖，会因页面已有运行库缺少 `COROUTINE_SUSPENDED` 而在启动时报错。此流程直接调用编译器，未测试上游的 Gradle / webpack 构建。
+
+本次在 macOS 的 Chromium 中实测了引擎替换。原版在百草地第 5 槽保存坐标 (18, 3)、生命 150、法力 100。替换后菜单显示测试标记，从第 5 槽读回的地图、坐标、生命和法力全部一致。按左键移动到 (17, 3)，用新引擎保存到第 2 槽，刷新后也读回了相同状态。此检查覆盖启动、绘制、键盘及新旧存档；Windows 真机、战斗和完整剧情尚未验证。
 
 ## 修好以后怎么验
 
